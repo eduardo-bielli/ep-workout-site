@@ -524,7 +524,7 @@
     return {
       studentName: '',
       planName: '',
-      workouts: [{ key: uid(), name: 'Treino A', restOverride: '', exercises: [] }]
+      workouts: [{ key: uid(), name: 'Treino A', exercises: [] }]
     };
   }
 
@@ -537,8 +537,6 @@
     if (academyLogo) plan.l = academyLogo;
     plan.w = (draft.workouts || []).map(workout => {
       const item = { n: String(workout.name || '').trim() };
-      const rest = workout.restOverride === '' || workout.restOverride == null ? null : Number(workout.restOverride);
-      if (rest) item.r = rest;
       item.e = (workout.exercises || []).map(exercise => [
         exercise.id,
         Number(exercise.sets),
@@ -579,10 +577,6 @@
       const label = `Treino ${String.fromCharCode(65 + index)}`;
       if (!String(workout.name || '').trim()) errors.push(`${label}: dê um nome para o treino.`);
       if (String(workout.name || '').trim().length > 40) errors.push(`${label}: o nome do treino pode ter no máximo 40 caracteres.`);
-      if (workout.restOverride !== '' && workout.restOverride != null && String(workout.restOverride).trim() !== '') {
-        const rest = Number(workout.restOverride);
-        if (!Number.isFinite(rest) || rest < 1 || rest > 600) errors.push(`${label}: o descanso deve ficar entre 1 e 600 segundos (ou ficar vazio para usar o padrão do app).`);
-      }
       if (!Array.isArray(workout.exercises) || workout.exercises.length === 0) {
         errors.push(`${label}: adicione pelo menos um exercício.`);
         return;
@@ -683,7 +677,6 @@
       workouts: (Array.isArray(payload.w) ? payload.w : []).map(workout => ({
         key: uid(),
         name: workout.n || 'Treino',
-        restOverride: workout.r == null ? '' : String(workout.r),
         exercises: (Array.isArray(workout.e) ? workout.e : []).map(entry => {
           const tuple = Array.isArray(entry) ? entry : [entry?.id, entry?.sets, entry?.reps, entry?.load];
           const [id, sets, reps, load] = tuple;
@@ -698,7 +691,7 @@
         })
       }))
     };
-    if (draft.workouts.length === 0) draft.workouts.push({ key: uid(), name: 'Treino A', restOverride: '', exercises: [] });
+    if (draft.workouts.length === 0) draft.workouts.push({ key: uid(), name: 'Treino A', exercises: [] });
     state.editing = { code: row.code, version: Number(row.version) || 1, draft, existingPlan: payload };
     state.dirty = false;
     state.catalogUi = { openFor: -1, query: '', muscle: '', scrollTop: 0 };
@@ -1012,9 +1005,6 @@
         <span class="workout-letter" aria-hidden="true">${letter}</span>
         <label class="field inline grow"><span>Nome do treino</span>
           <input type="text" maxlength="40" data-workout-field="name" data-workout-index="${index}" value="${escapeHtml(workout.name)}" placeholder="Nome do treino" aria-label="Nome do treino ${letter}">
-        </label>
-        <label class="field inline rest-field"><span>Descanso (s)</span>
-          <input type="number" min="1" max="600" inputmode="numeric" data-workout-field="restOverride" data-workout-index="${index}" value="${escapeHtml(workout.restOverride)}" placeholder="Padrão do app" aria-label="Descanso do treino ${letter} em segundos (opcional)">
         </label>
         <div class="icon-actions">
           <button type="button" class="icon-button" data-action="workout-move" data-workout-index="${index}" data-dir="-1" ${index === 0 ? 'disabled' : ''} aria-label="Mover treino ${letter} para cima">↑</button>
@@ -1450,7 +1440,7 @@
       }
       case 'add-workout': {
         if (!editing) return;
-        editing.draft.workouts.push({ key: uid(), name: nextWorkoutName(editing.draft.workouts), restOverride: '', exercises: [] });
+        editing.draft.workouts.push({ key: uid(), name: nextWorkoutName(editing.draft.workouts), exercises: [] });
         state.catalogUi.openFor = -1;
         markDirty();
         render();

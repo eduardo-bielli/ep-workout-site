@@ -243,8 +243,6 @@ h1, h2, h3, p { margin: 0; }
 .field.inline span { font-size: 9.5px; }
 .field.inline input { height: 38px; font-size: 13px; }
 .field.inline.grow { flex: 1; min-width: 170px; }
-.field.inline.rest-field { width: 132px; flex: 0 0 132px; }
-.field.inline.rest-field input { text-align: center; }
 .icon-actions { display: flex; gap: 4px; }
 .workout-card .icon-actions { margin-bottom: 2px; }
 
@@ -368,7 +366,6 @@ h1, h2, h3, p { margin: 0; }
   .form-grid { grid-template-columns: 1fr; }
   .workout-head { align-items: stretch; }
   .workout-letter { align-self: center; }
-  .field.inline.rest-field { width: 100%; flex-basis: 100%; }
   .workout-card .icon-actions { width: 100%; justify-content: flex-end; }
   .exercise-row-head { display: none; }
   .exercise-row {
