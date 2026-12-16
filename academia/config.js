@@ -11,6 +11,6 @@
 // Também é possível configurar pelo próprio site, no botão "Conectar Supabase"
 // (a configuração fica salva apenas no navegador usado).
 window.EP_ACADEMY_CONFIG = {
-  supabaseUrl: '',
-  supabaseAnonKey: ''
+  supabaseUrl: 'https://zqqhwudrlvmfztgtoeey.supabase.co',
+  supabaseAnonKey: 'sb_publishable_41m-f1YFpu03gB8zmaq02A_RefQzkql'
 };

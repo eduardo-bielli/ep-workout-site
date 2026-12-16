@@ -7,7 +7,7 @@
   const CATALOG_BY_ID = new Map(CATALOG.map(exercise => [exercise.id, exercise]));
   const FILTER_GROUPS = ['Todos', ...MUSCLES];
   const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
-  const SUPABASE_SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js';
+  const SUPABASE_SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js';
   const LOCAL_PLANS_KEY = 'ep-academy-local-plans-v1';
   const LOCAL_PROFILE_KEY = 'ep-academy-local-profile-v1';
   const CONNECTION_KEY = 'ep-academy-supabase-config-v1';
