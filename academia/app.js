@@ -198,6 +198,14 @@
       if (!writeLocalPlans(plans)) throw new Error('Não foi possível salvar neste navegador (armazenamento cheio ou bloqueado).');
       return row;
     },
+    async updatePlanBranding({ code, plan, version }) {
+      const plans = readLocalPlans();
+      const index = plans.findIndex(item => item.code === code);
+      if (index < 0) throw new Error('Plano não encontrado neste navegador.');
+      plans[index] = { ...plans[index], plan, version, updated_at: new Date().toISOString() };
+      if (!writeLocalPlans(plans)) throw new Error('Não foi possível atualizar o plano neste navegador.');
+      return plans[index];
+    },
     async deletePlan(code) {
       const plans = readLocalPlans().filter(item => item.code !== code);
       if (!writeLocalPlans(plans)) throw new Error('Não foi possível excluir neste navegador.');
@@ -284,6 +292,18 @@
           throw new Error(translateError(error));
         }
         throw new Error('Não foi possível gerar um código único. Tente novamente.');
+      },
+      async updatePlanBranding({ code, plan, version }) {
+        if (!state.user?.id) throw new Error('Sua sessão expirou. Entre novamente.');
+        const { data, error } = await client
+          .from('academy_plans')
+          .update({ plan, version })
+          .eq('code', code)
+          .eq('owner_id', state.user.id)
+          .select('code, plan_name, student_name, version, plan, created_at, updated_at')
+          .single();
+        if (error) throw new Error(translateError(error));
+        return data;
       },
       async deletePlan(code) {
         if (!state.user?.id) throw new Error('Sua sessão expirou. Entre novamente.');
@@ -492,6 +512,26 @@
     window.scrollTo(0, 0);
   }
 
+  async function syncProfileToPlans(profile) {
+    const rows = Array.isArray(state.plans) ? [...state.plans] : [];
+    const academyName = String(profile?.name || '').trim();
+    const academyLogo = String(profile?.logo || '');
+    let updated = 0;
+    for (const row of rows) {
+      const current = row.plan && typeof row.plan === 'object' ? row.plan : null;
+      if (!current) continue;
+      if (String(current.a || '') === academyName && String(current.l || '') === academyLogo) continue;
+      const next = { ...current, a: academyName };
+      if (academyLogo) next.l = academyLogo;
+      else delete next.l;
+      const version = (Number(current.v ?? row.version) || 1) + 1;
+      next.v = version;
+      await store.updatePlanBranding({ code: row.code, plan: next, version });
+      updated += 1;
+    }
+    return updated;
+  }
+
   async function saveProfileFromForm() {
     if (state.busy) return;
     const name = String(state.profileDraft?.name || document.getElementById('profileNameInput')?.value || '').trim();
@@ -505,13 +545,24 @@
     try {
       const saved = await store.saveProfile({ name, logo });
       state.profile = saved;
+      let syncedPlans = 0;
+      let syncFailed = false;
+      try {
+        syncedPlans = await syncProfileToPlans(saved);
+      } catch (error) {
+        syncFailed = true;
+        console.warn('Não foi possível atualizar todos os planos com a nova identidade:', error);
+      }
+      try { await loadPlans(); } catch (error) { console.warn('Não foi possível recarregar os planos:', error); }
       state.profileOnboarding = false;
       state.busy = false;
       state.profileDraft = { name: saved.name || name, logo: saved.logo || '' };
       state.view = 'dashboard';
       render();
       window.scrollTo(0, 0);
-      showToast(state.mode === 'local' ? 'Perfil da academia salvo' : 'Academia cadastrada com sucesso');
+      if (syncFailed) showToast('Perfil salvo, mas não foi possível atualizar todos os planos. Edite e republique os afetados.');
+      else if (syncedPlans > 0) showToast(`Perfil salvo e atualizado em ${syncedPlans} ${syncedPlans === 1 ? 'plano' : 'planos'}`);
+      else showToast(state.mode === 'local' ? 'Perfil da academia salvo' : 'Academia cadastrada com sucesso');
     } catch (error) {
       state.busy = false;
       state.profileError = translateError(error);
