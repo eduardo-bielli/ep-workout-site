@@ -1165,21 +1165,25 @@
         img.onerror = () => reject(new Error('Não foi possível ler essa imagem.'));
         img.src = objectUrl;
       });
-      const size = 256;
+      const targetHeight = 256;
+      const maxWidth = 1200;
       const width = image.naturalWidth || image.width;
       const height = image.naturalHeight || image.height;
       if (!width || !height) throw new Error('Não foi possível ler essa imagem.');
+      let drawHeight = targetHeight;
+      let drawWidth = Math.max(1, Math.round(width * (targetHeight / height)));
+      if (drawWidth > maxWidth) {
+        drawWidth = maxWidth;
+        drawHeight = Math.max(1, Math.round(height * (drawWidth / width)));
+      }
       const canvas = document.createElement('canvas');
-      canvas.width = size;
-      canvas.height = size;
+      canvas.width = drawWidth;
+      canvas.height = drawHeight;
       const context = canvas.getContext('2d');
       if (!context) throw new Error('Seu navegador não conseguiu processar a imagem.');
-      const scale = Math.min(size / width, size / height);
-      const drawWidth = Math.max(1, Math.round(width * scale));
-      const drawHeight = Math.max(1, Math.round(height * scale));
-      context.clearRect(0, 0, size, size);
+      context.clearRect(0, 0, drawWidth, drawHeight);
       context.imageSmoothingQuality = 'high';
-      context.drawImage(image, Math.round((size - drawWidth) / 2), Math.round((size - drawHeight) / 2), drawWidth, drawHeight);
+      context.drawImage(image, 0, 0, drawWidth, drawHeight);
       let dataUrl = canvas.toDataURL('image/webp', 0.85);
       if (!dataUrl.startsWith('data:image/webp')) dataUrl = canvas.toDataURL('image/png');
       if (dataUrl.length > MAX_LOGO_CHARS) dataUrl = canvas.toDataURL('image/webp', 0.65);

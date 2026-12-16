@@ -210,6 +210,12 @@ h1, h2, h3, p { margin: 0; }
   color: var(--accent-dark); font-size: 20px; font-weight: 850; letter-spacing: .02em;
 }
 .logo-preview img, .app-header-logo img { width: 100%; height: 100%; display: block; object-fit: contain; }
+.logo-preview:has(> img), .academy-mark:has(> img), .app-header-logo:has(> img) { display: flex; align-items: center; justify-content: center; width: max-content; flex: 0 0 auto; }
+.logo-preview:has(> img) { height: 64px; max-width: min(280px, 65vw); }
+.academy-mark:has(> img), .app-header-logo:has(> img) { height: 52px; max-width: min(280px, 60vw); }
+.app-header-logo:has(> img) { max-width: 100%; }
+.logo-preview:has(> img) img { display: block; width: auto; max-width: 100%; height: 64px; object-fit: contain; }
+.academy-mark:has(> img) img, .app-header-logo:has(> img) img { display: block; width: auto; max-width: 100%; height: 52px; object-fit: contain; }
 .logo-copy { flex: 1; min-width: 220px; display: grid; gap: 4px; }
 .logo-copy strong { font-size: 12.5px; }
 .logo-copy p { color: var(--muted); font-size: 11.5px; line-height: 1.45; max-width: 540px; }
@@ -219,9 +225,9 @@ h1, h2, h3, p { margin: 0; }
 .app-header-preview-label { display: block; color: var(--muted); font-size: 10px; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
 .app-header-mock { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 .app-header-logo {
-  width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; overflow: hidden;
-  border-radius: 12px; background: linear-gradient(145deg, #eaf1ff, #f6f9ff); color: var(--accent-dark);
-  font-size: 13px; font-weight: 850;
+  width: 52px; height: 52px; flex: 0 0 52px; display: grid; place-items: center; overflow: hidden;
+  border-radius: 15px; background: linear-gradient(145deg, #eaf1ff, #f6f9ff); color: var(--accent-dark);
+  font-size: 16px; font-weight: 850;
 }
 .app-header-text { display: grid; line-height: 1.25; min-width: 0; }
 .app-header-text strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
