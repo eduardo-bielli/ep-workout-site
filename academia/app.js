@@ -362,6 +362,8 @@
         if (!state.profile) {
           state.profile = { name: 'Minha Academia', logo: '', updated_at: null };
           await store.saveProfile(state.profile);
+        } else {
+          await syncProfileOnLoad();
         }
       } catch (error) { state.plans = []; }
       state.view = 'dashboard';
@@ -412,6 +414,7 @@
       state.dirty = false;
       state.busy = false;
       state.profileError = '';
+      let syncResult = { updated: 0, failed: false };
       if (!state.profile) {
         state.profileDraft = { name: '', logo: '' };
         state.profileOnboarding = true;
@@ -419,9 +422,12 @@
       } else {
         state.profileOnboarding = false;
         state.view = 'dashboard';
+        syncResult = await syncProfileOnLoad();
       }
       render();
       window.scrollTo(0, 0);
+      if (syncResult.failed) showToast('Não foi possível atualizar a identidade em todos os planos. Salve o perfil novamente.');
+      else if (syncResult.updated > 0) showToast(`Logo e nome da academia atualizados em ${syncResult.updated} ${syncResult.updated === 1 ? 'plano' : 'planos'}`);
     } catch (error) {
       state.bootError = translateError(error);
       state.view = 'boot-error';
@@ -510,6 +516,20 @@
     state.view = 'profile';
     render();
     window.scrollTo(0, 0);
+  }
+
+  async function syncProfileOnLoad() {
+    const result = { updated: 0, failed: false };
+    if (!state.profile || !Array.isArray(state.plans) || state.plans.length === 0) return result;
+    try {
+      result.updated = await syncProfileToPlans(state.profile);
+      if (result.updated > 0) await loadPlans();
+    } catch (error) {
+      result.failed = true;
+      console.warn('Não foi possível sincronizar automaticamente a identidade da academia:', error);
+      try { await loadPlans(); } catch (loadError) { console.warn('Não foi possível recarregar os planos:', loadError); }
+    }
+    return result;
   }
 
   async function syncProfileToPlans(profile) {
