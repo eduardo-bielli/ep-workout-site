@@ -238,15 +238,43 @@ h1, h2, h3, p { margin: 0; }
 .brand-display-option-copy small { color: var(--muted); font-size: 11px; line-height: 1.4; }
 .brand-display-option.unavailable .brand-display-option-copy { color: var(--muted); }
 
-.app-header-preview { margin-top: 16px; padding: 14px; border: 1px solid #d3e2fb; border-radius: 16px; background: linear-gradient(180deg, #f4f8ff, #f8fafc); }
+.app-header-preview {
+  --preview-card-bg: linear-gradient(180deg, #f4f8ff, #f8fafc);
+  --preview-card-border: #d3e2fb;
+  --preview-label: var(--muted);
+  --preview-badge-bg: #e4edfc;
+  --preview-badge-text: var(--accent-dark);
+  --preview-header-bg: #eef1f5;
+  --preview-header-border: #dce2ea;
+  --preview-text: #18212d;
+  --preview-toggle-bg: #ffffff;
+  --preview-toggle-hover: #f7f9fc;
+  --preview-hint: var(--muted);
+  margin-top: 16px; padding: 14px; border: 1px solid var(--preview-card-border); border-radius: 16px; background: var(--preview-card-bg);
+  transition: background-color .15s, border-color .15s;
+}
+.app-header-preview[data-preview-theme="dark"] {
+  --preview-card-bg: linear-gradient(180deg, #0c1118, #111923);
+  --preview-card-border: #293644;
+  --preview-label: #9aa8b8;
+  --preview-badge-bg: #1d3151;
+  --preview-badge-text: #9dc1ff;
+  --preview-header-bg: #111923;
+  --preview-header-border: #293644;
+  --preview-text: #f1f4f8;
+  --preview-toggle-bg: #18222e;
+  --preview-toggle-hover: #202c39;
+  --preview-hint: #9aa8b8;
+}
 .app-header-preview-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.app-header-preview-label { display: block; color: var(--muted); font-size: 10px; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
-.app-header-preview-mode { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; background: #e4edfc; color: var(--accent-dark); font-size: 10px; font-weight: 850; white-space: nowrap; }
+.app-header-preview-label { display: block; color: var(--preview-label); font-size: 10px; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
+.app-header-preview-mode { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; background: var(--preview-badge-bg); color: var(--preview-badge-text); font-size: 10px; font-weight: 850; white-space: nowrap; }
 .app-header-mock {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   width: 100%; max-width: 393px; min-height: 78px; margin-top: 10px; padding: 13px 20px 14px;
-  border: 1px solid #dce2ea; border-radius: 16px; background: #eef1f5; color: #18212d;
+  border: 1px solid var(--preview-header-border); border-radius: 16px; background: var(--preview-header-bg); color: var(--preview-text);
   box-shadow: 0 8px 20px rgba(24, 33, 45, .08);
+  transition: background-color .15s, border-color .15s, color .15s;
 }
 .app-brand { display: flex; align-items: center; gap: 9px; flex: 1 1 auto; min-width: 0; max-width: calc(100% - 46px); font-size: 17px; font-weight: 850; letter-spacing: .6px; line-height: 1.25; }
 .app-header-logo {
@@ -258,9 +286,15 @@ h1, h2, h3, p { margin: 0; }
 .app-header-logo img { display: block; width: auto; max-width: 100%; height: 52px; object-fit: contain; border-radius: 0; }
 .app-header-logo:not(:has(img)) { width: 52px; border-radius: 15px; background: linear-gradient(135deg, #173b74, #1689b8); box-shadow: 0 4px 11px rgba(23, 59, 116, .24); }
 .app-header-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.app-header-theme { width: 37px; height: 37px; flex: 0 0 37px; display: grid; place-items: center; border: 1px solid #dce2ea; border-radius: 12px; background: #fff; color: #18212d; }
+.app-header-theme {
+  width: 37px; height: 37px; flex: 0 0 37px; display: grid; place-items: center; padding: 0;
+  border: 1px solid var(--preview-header-border); border-radius: 12px; background: var(--preview-toggle-bg); color: var(--preview-text);
+  cursor: pointer; transition: background-color .15s, border-color .15s, color .15s;
+}
+.app-header-theme:hover { background: var(--preview-toggle-hover); }
+.app-header-theme:active { transform: translateY(1px); }
 .app-header-theme svg { width: 18px; height: 18px; }
-.app-header-preview-hint { margin-top: 9px; color: var(--muted); font-size: 11.5px; line-height: 1.45; }
+.app-header-preview-hint { margin-top: 9px; color: var(--preview-hint); font-size: 11.5px; line-height: 1.45; }
 
 .workout-card { margin-top: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
 .workout-head { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }

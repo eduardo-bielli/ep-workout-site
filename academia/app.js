@@ -14,6 +14,10 @@
   const MAX_LOGO_CHARS = 200000;
   const BRAND_DISPLAY_BOTH = 'both';
   const BRAND_DISPLAY_LOGO = 'logo';
+  const PREVIEW_THEME_ICONS = {
+    sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>',
+    moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5a8.6 8.6 0 1 0 12 12Z"/></svg>'
+  };
   const MIN_REPS = 1;
   const MAX_REPS = 999;
 
@@ -61,6 +65,7 @@
     pendingDeleteCode: null,
     profile: null,
     profileDraft: { name: '', logo: '', brandDisplay: BRAND_DISPLAY_BOTH },
+    previewTheme: 'light',
     profileOnboarding: false,
     profileError: '',
     authEmail: '',
@@ -952,19 +957,21 @@
       ? 'No cabeçalho do app, somente o logo aparece ao lado do botão de tema.'
       : logo ? 'No cabeçalho do app, o logo aparece ao lado do nome da academia.'
         : 'Sem logo, o app mostra as iniciais e o nome da academia.';
-    return `<div class="app-header-preview">
+    const dark = state.previewTheme === 'dark';
+    const nextThemeLabel = dark ? 'Ver no tema claro' : 'Ver no tema escuro';
+    return `<div class="app-header-preview" data-preview-theme="${dark ? 'dark' : 'light'}">
       <div class="app-header-preview-top">
         <span class="app-header-preview-label">Prévia no app</span>
         <span class="app-header-preview-mode">${summary}</span>
       </div>
-      <div class="app-header-mock" role="img" aria-label="Cabeçalho do app com ${escapeHtml(summary.toLowerCase())}">
-        <div class="app-brand${logoOnly ? ' logo-only' : ''}">
+      <div class="app-header-mock">
+        <div class="app-brand${logoOnly ? ' logo-only' : ''}" role="img" aria-label="Cabeçalho do app com ${escapeHtml(summary.toLowerCase())}">
           <span class="app-header-logo">${renderLogoMark(name, logo)}</span>
           ${logoOnly ? '' : `<strong class="app-header-name">${escapeHtml(name || 'Nome da academia')}</strong>`}
         </div>
-        <span class="app-header-theme" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41"/></svg></span>
+        <button type="button" class="app-header-theme" data-action="toggle-preview-theme" aria-label="Alternar tema da prévia" aria-pressed="${dark}" title="${nextThemeLabel}" data-preview-theme-toggle>${dark ? PREVIEW_THEME_ICONS.sun : PREVIEW_THEME_ICONS.moon}</button>
       </div>
-      <p class="app-header-preview-hint">${hint}</p>
+      <p class="app-header-preview-hint">${hint} Use o botão de tema para alternar a prévia entre claro e escuro.</p>
     </div>`;
   }
 
@@ -1110,7 +1117,7 @@
             <input type="text" maxlength="80" data-plan-field="planName" value="${escapeHtml(draft.planName || '')}" placeholder="Ex.: Hipertrofia 3x na semana" autocomplete="off">
           </label>
         </div>
-        ${renderAppHeaderPreview({ name: profileName, logo: profileLogo, brandDisplay: state.profile?.brandDisplay })}
+        <div id="editorAppHeaderPreview">${renderAppHeaderPreview({ name: profileName, logo: profileLogo, brandDisplay: state.profile?.brandDisplay })}</div>
       </section>
 
       <section class="panel">
@@ -1306,6 +1313,25 @@
     });
     const appPreview = document.getElementById('profileAppHeaderPreview');
     if (appPreview) appPreview.innerHTML = renderAppHeaderPreview({ name: draft.name || '', logo, brandDisplay: mode });
+  }
+
+  function refreshPreviewTheme(focusToggle = false) {
+    const profilePreview = document.getElementById('profileAppHeaderPreview');
+    if (profilePreview) {
+      const draft = state.profileDraft || { name: '', logo: '', brandDisplay: BRAND_DISPLAY_BOTH };
+      profilePreview.innerHTML = renderAppHeaderPreview({ name: draft.name || '', logo: draft.logo || '', brandDisplay: normalizeBrandDisplay(draft.brandDisplay, draft.logo) });
+      if (focusToggle) profilePreview.querySelector('[data-preview-theme-toggle]')?.focus({ preventScroll: true });
+      return;
+    }
+    const editorPreview = document.getElementById('editorAppHeaderPreview');
+    if (editorPreview) {
+      editorPreview.innerHTML = renderAppHeaderPreview({
+        name: state.profile?.name || 'Minha academia',
+        logo: state.profile?.logo || '',
+        brandDisplay: state.profile?.brandDisplay
+      });
+      if (focusToggle) editorPreview.querySelector('[data-preview-theme-toggle]')?.focus({ preventScroll: true });
+    }
   }
 
   function updateSummary() {
@@ -1590,6 +1616,11 @@
         return;
       }
       case 'copy-code': { await copyCode(element.dataset.code || ''); return; }
+      case 'toggle-preview-theme': {
+        state.previewTheme = state.previewTheme === 'dark' ? 'light' : 'dark';
+        refreshPreviewTheme(true);
+        return;
+      }
       case 'choose-logo': { document.getElementById('logoInput')?.click(); return; }
       case 'remove-logo': {
         if (state.view !== 'profile') return;
