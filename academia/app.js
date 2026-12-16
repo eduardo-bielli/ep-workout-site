@@ -12,6 +12,29 @@
   const LOCAL_PROFILE_KEY = 'ep-academy-local-profile-v1';
   const CONNECTION_KEY = 'ep-academy-supabase-config-v1';
   const MAX_LOGO_CHARS = 200000;
+  const MIN_REPS = 1;
+  const MAX_REPS = 999;
+
+  function normalizeLegacyReps(value, fallback = null) {
+    if (typeof value === 'number' && Number.isInteger(value) && value >= MIN_REPS && value <= MAX_REPS) return value;
+    const match = String(value ?? '').trim().match(/^\d+/);
+    if (!match) return fallback;
+    const reps = Number(match[0]);
+    return Number.isInteger(reps) && reps >= MIN_REPS && reps <= MAX_REPS ? reps : fallback;
+  }
+
+  function sanitizeRepsInput(value) {
+    const text = String(value ?? '');
+    const leadingNumber = text.match(/^\s*(\d+)/);
+    return (leadingNumber ? leadingNumber[1] : text.replace(/\D/g, '')).slice(0, 3);
+  }
+
+  function isValidReps(value) {
+    const text = String(value ?? '').trim();
+    if (!/^\d+$/.test(text)) return false;
+    const reps = Number(text);
+    return Number.isInteger(reps) && reps >= MIN_REPS && reps <= MAX_REPS;
+  }
 
   const topbarEl = document.getElementById('topbar');
   const mainEl = document.getElementById('main');
@@ -519,7 +542,7 @@
       item.e = (workout.exercises || []).map(exercise => [
         exercise.id,
         Number(exercise.sets),
-        String(exercise.reps || '').trim(),
+        Number(String(exercise.reps ?? '').trim()),
         exercise.load === '' || exercise.load == null ? null : Number(exercise.load)
       ]);
       return item;
@@ -570,9 +593,7 @@
         if (!catalogEntry) errors.push(`${name}: exercício não faz parte do catálogo de 95 exercícios.`);
         const sets = Number(exercise.sets);
         if (!Number.isInteger(sets) || sets < 1 || sets > 20) errors.push(`${name}: séries devem ser um número inteiro de 1 a 20.`);
-        const reps = String(exercise.reps || '').trim();
-        if (!reps) errors.push(`${name}: informe as repetições.`);
-        else if (reps.length > 20) errors.push(`${name}: as repetições podem ter no máximo 20 caracteres.`);
+        if (!isValidReps(exercise.reps)) errors.push(`${name}: ${catalogEntry?.repsUnit === 's' ? 'os segundos' : 'as repetições'} devem ser um número inteiro de ${MIN_REPS} a ${MAX_REPS}.`);
         if (exercise.load !== '' && exercise.load != null && String(exercise.load).trim() !== '') {
           const load = Number(exercise.load);
           if (!Number.isFinite(load) || load < 0 || load > 5000) errors.push(`${name}: carga inicial inválida (use de 0 a 5000 kg).`);
@@ -671,7 +692,7 @@
             id: catalogEntry ? catalogEntry.id : id,
             name: catalogEntry?.name || String(id || 'Exercício'),
             sets: String(sets ?? catalogEntry?.sets ?? 3),
-            reps: String(reps ?? catalogEntry?.reps ?? '8–12'),
+            reps: String(normalizeLegacyReps(reps ?? catalogEntry?.reps, 10)),
             load: load == null ? '' : String(load)
           };
         })
@@ -983,7 +1004,7 @@
     const letter = String.fromCharCode(65 + (index % 26));
     const isOpen = state.catalogUi.openFor === index;
     const rows = workout.exercises.length
-      ? `<div class="exercise-row-head"><span></span><span>Exercício</span><div class="exercise-row-head-fields"><span>Séries</span><span>Reps</span><span>Carga kg</span></div><span></span></div>
+      ? `<div class="exercise-row-head"><span></span><span>Exercício</span><div class="exercise-row-head-fields"><span>Séries</span><span>Repetições</span><span>Carga kg</span></div><span></span></div>
          ${workout.exercises.map((exercise, exerciseIndex) => renderExerciseRow(exercise, index, exerciseIndex, workout.exercises.length)).join('')}`
       : '<p class="empty-inline">Nenhum exercício ainda. Adicione do catálogo abaixo.</p>';
     return `<article class="workout-card" data-workout-card="${index}">
@@ -1013,6 +1034,8 @@
     const muscle = catalogEntry?.muscle || 'Geral';
     const equipment = catalogEntry?.equipment || '';
     const color = MUSCLE_COLORS[muscle] || '#5b6b82';
+    const repsLabel = catalogEntry?.repsUnit === 's' ? 'Segundos' : 'Repetições';
+    const repsValue = normalizeLegacyReps(exercise.reps, normalizeLegacyReps(catalogEntry?.reps, 10));
     return `<div class="exercise-row" style="--mc:${color}">
       <span class="exercise-order" aria-hidden="true">${exerciseIndex + 1}</span>
       <div class="exercise-main">
@@ -1021,7 +1044,7 @@
       </div>
       <div class="exercise-fields">
         <label class="mini-field"><span>Séries</span><input type="number" min="1" max="20" step="1" inputmode="numeric" data-exercise-field="sets" data-workout-index="${workoutIndex}" data-exercise-index="${exerciseIndex}" value="${escapeHtml(exercise.sets)}" aria-label="Séries de ${escapeHtml(name)}"></label>
-        <label class="mini-field"><span>Reps</span><input type="text" maxlength="20" data-exercise-field="reps" data-workout-index="${workoutIndex}" data-exercise-index="${exerciseIndex}" value="${escapeHtml(exercise.reps)}" aria-label="Repetições de ${escapeHtml(name)}"></label>
+        <label class="mini-field"><span>${repsLabel}</span><input type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="3" data-exercise-field="reps" data-workout-index="${workoutIndex}" data-exercise-index="${exerciseIndex}" value="${escapeHtml(repsValue)}" aria-label="${repsLabel} de ${escapeHtml(name)}"></label>
         <label class="mini-field"><span>Carga kg</span><input type="number" min="0" max="5000" step="0.5" inputmode="decimal" data-exercise-field="load" data-workout-index="${workoutIndex}" data-exercise-index="${exerciseIndex}" value="${escapeHtml(exercise.load)}" placeholder="—" aria-label="Carga inicial de ${escapeHtml(name)}"></label>
       </div>
       <div class="row-actions">
@@ -1231,7 +1254,14 @@
       const workout = draft.workouts[Number(target.dataset.workoutIndex)];
       const exercise = workout?.exercises[Number(target.dataset.exerciseIndex)];
       if (!exercise) return;
-      exercise[target.dataset.exerciseField] = target.value;
+      const field = target.dataset.exerciseField;
+      if (field === 'reps') {
+        const sanitized = sanitizeRepsInput(target.value);
+        if (target.value !== sanitized) target.value = sanitized;
+        exercise[field] = sanitized;
+      } else {
+        exercise[field] = target.value;
+      }
       markDirty();
       updateSummary();
     }
@@ -1483,7 +1513,7 @@
             id: catalogEntry.id,
             name: catalogEntry.name,
             sets: String(catalogEntry.sets ?? 3),
-            reps: catalogEntry.reps || '8–12',
+            reps: String(normalizeLegacyReps(catalogEntry.reps, 10)),
             load: ''
           });
         }
@@ -1543,6 +1573,10 @@
   document.addEventListener('submit', handleSubmit);
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && state.modal) { closeModal(); }
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key.length === 1 && !/\d/.test(event.key) && event.target instanceof HTMLInputElement && event.target.dataset.exerciseField === 'reps') {
+      event.preventDefault();
+    }
   });
   modalRoot.addEventListener('click', event => {
     if (event.target === event.currentTarget.querySelector('[data-modal-backdrop]')) closeModal();

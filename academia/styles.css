@@ -249,16 +249,16 @@ h1, h2, h3, p { margin: 0; }
 .workout-card .icon-actions { margin-bottom: 2px; }
 
 .exercise-rows { margin-top: 4px; }
-.exercise-row-head { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; margin-top: 14px; padding: 0 8px; color: var(--muted); font-size: 9.5px; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; }
+.exercise-row-head { display: grid; grid-template-columns: 24px minmax(0, 1fr) 252px 87px; gap: 10px; align-items: center; margin-top: 14px; padding: 0 8px; color: var(--muted); font-size: 9.5px; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; }
 .exercise-row-head-fields { display: grid; grid-template-columns: 66px 88px 82px; gap: 8px; }
 .exercise-row-head-fields span { text-align: center; }
-.exercise-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; margin-top: 6px; padding: 9px 8px; border-radius: 12px; background: var(--surface-soft); }
+.exercise-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) 252px 87px; gap: 10px; align-items: center; margin-top: 6px; padding: 9px 8px; border-radius: 12px; background: var(--surface-soft); }
 .exercise-order { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 8px; background: color-mix(in srgb, var(--mc, var(--accent)) 14%, white); color: var(--mc, var(--accent)); font-size: 11px; font-weight: 850; }
 .exercise-main { min-width: 0; display: grid; gap: 4px; justify-items: start; }
 .exercise-main strong { font-size: 13px; line-height: 1.25; overflow-wrap: anywhere; }
 .muscle-pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 999px; background: color-mix(in srgb, var(--mc, var(--accent)) 12%, white); color: color-mix(in srgb, var(--mc, var(--accent)) 76%, black); font-size: 10px; font-weight: 800; line-height: 1.4; }
 .muscle-pill i { width: 5px; height: 5px; border-radius: 50%; background: var(--mc, var(--accent)); flex: 0 0 5px; }
-.exercise-fields { display: grid; grid-template-columns: 66px 88px 82px; gap: 8px; }
+.exercise-fields { display: grid; grid-template-columns: 66px 88px 82px; gap: 8px; min-width: 0; }
 .mini-field { display: block; min-width: 0; }
 .mini-field span { display: none; }
 .mini-field input { width: 100%; height: 36px; padding: 0 6px; text-align: center; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 12.5px; font-weight: 750; }
