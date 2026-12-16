@@ -12,8 +12,14 @@
   const LOCAL_PROFILE_KEY = 'ep-academy-local-profile-v1';
   const CONNECTION_KEY = 'ep-academy-supabase-config-v1';
   const MAX_LOGO_CHARS = 200000;
+  const BRAND_DISPLAY_BOTH = 'both';
+  const BRAND_DISPLAY_LOGO = 'logo';
   const MIN_REPS = 1;
   const MAX_REPS = 999;
+
+  function normalizeBrandDisplay(value, logo) {
+    return logo && value === BRAND_DISPLAY_LOGO ? BRAND_DISPLAY_LOGO : BRAND_DISPLAY_BOTH;
+  }
 
   function normalizeLegacyReps(value, fallback = null) {
     if (typeof value === 'number' && Number.isInteger(value) && value >= MIN_REPS && value <= MAX_REPS) return value;
@@ -54,7 +60,7 @@
     modal: null,
     pendingDeleteCode: null,
     profile: null,
-    profileDraft: { name: '', logo: '' },
+    profileDraft: { name: '', logo: '', brandDisplay: BRAND_DISPLAY_BOTH },
     profileOnboarding: false,
     profileError: '',
     authEmail: '',
@@ -156,7 +162,8 @@
     try {
       const parsed = JSON.parse(localStorage.getItem(LOCAL_PROFILE_KEY) || 'null');
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
-      return { name: String(parsed.name || ''), logo: String(parsed.logo || ''), updated_at: parsed.updated_at || null };
+      const logo = String(parsed.logo || '');
+      return { name: String(parsed.name || ''), logo, brandDisplay: normalizeBrandDisplay(parsed.brandDisplay, logo), updated_at: parsed.updated_at || null };
     } catch (error) { return null; }
   }
 
@@ -169,8 +176,14 @@
     async getProfile() {
       return readLocalProfile();
     },
-    async saveProfile({ name, logo }) {
-      const profile = { name: String(name || '').trim(), logo: String(logo || ''), updated_at: new Date().toISOString() };
+    async saveProfile({ name, logo, brandDisplay }) {
+      const normalizedLogo = String(logo || '');
+      const profile = {
+        name: String(name || '').trim(),
+        logo: normalizedLogo,
+        brandDisplay: normalizeBrandDisplay(brandDisplay, normalizedLogo),
+        updated_at: new Date().toISOString()
+      };
       if (!writeLocalProfile(profile)) throw new Error('Não foi possível salvar o perfil neste navegador.');
       return profile;
     },
@@ -224,6 +237,7 @@
     if (lower.includes('failed to fetch') || lower.includes('networkerror') || lower.includes('load failed')) return 'Sem conexão com o Supabase. Verifique a internet e a URL do projeto.';
     if (lower.includes('row-level security') || lower.includes('permission denied')) return 'Sua conta não tem permissão para esta ação. Confira as políticas do Supabase.';
     if (lower.includes('academy_profiles') && lower.includes('does not exist')) return 'A tabela academy_profiles não existe. Rode o arquivo supabase/schema.sql atualizado no seu projeto.';
+    if (lower.includes('brand_display')) return 'A coluna brand_display não existe em academy_profiles. Rode o arquivo supabase/schema.sql atualizado no seu projeto.';
     if (lower.includes('student_name')) return 'A coluna student_name não existe em academy_plans. Rode o arquivo supabase/schema.sql atualizado no seu projeto.';
     if (lower.includes('relation') && lower.includes('does not exist')) return 'A tabela academy_plans não existe. Rode o arquivo supabase/schema.sql no seu projeto.';
     if (lower.includes('function') && lower.includes('does not exist')) return 'A função academy_get_plan não existe. Rode o arquivo supabase/schema.sql no seu projeto.';
@@ -237,26 +251,32 @@
         if (!state.user?.id) throw new Error('Sua sessão expirou. Entre novamente.');
         const { data, error } = await client
           .from('academy_profiles')
-          .select('name, logo, updated_at')
+          .select('name, logo, brand_display, updated_at')
           .eq('owner_id', state.user.id)
           .maybeSingle();
         if (error) throw new Error(translateError(error));
-        return data || null;
+        if (!data) return null;
+        const logo = String(data.logo || '');
+        return { name: data.name || '', logo, brandDisplay: normalizeBrandDisplay(data.brand_display, logo), updated_at: data.updated_at || null };
       },
-      async saveProfile({ name, logo }) {
+      async saveProfile({ name, logo, brandDisplay }) {
         if (!state.user?.id) throw new Error('Sua sessão expirou. Entre novamente.');
+        const normalizedLogo = logo || null;
+        const normalizedBrandDisplay = normalizeBrandDisplay(brandDisplay, normalizedLogo);
         const { data, error } = await client
           .from('academy_profiles')
           .upsert({
             owner_id: state.user.id,
             name: String(name || '').trim(),
-            logo: logo || null,
+            logo: normalizedLogo,
+            brand_display: normalizedBrandDisplay,
             updated_at: new Date().toISOString()
           }, { onConflict: 'owner_id' })
-          .select('name, logo, updated_at')
+          .select('name, logo, brand_display, updated_at')
           .single();
         if (error) throw new Error(translateError(error));
-        return data;
+        const logoValue = String(data.logo || '');
+        return { name: data.name || '', logo: logoValue, brandDisplay: normalizeBrandDisplay(data.brand_display, logoValue), updated_at: data.updated_at || null };
       },
       async listPlans() {
         const { data, error } = await client
@@ -339,7 +359,7 @@
     state.authEmail = '';
     state.user = null;
     state.profile = null;
-    state.profileDraft = { name: '', logo: '' };
+    state.profileDraft = { name: '', logo: '', brandDisplay: BRAND_DISPLAY_BOTH };
     state.profileOnboarding = false;
     state.profileError = '';
     state.plans = [];
@@ -360,7 +380,7 @@
         await loadPlans();
         state.profile = await store.getProfile();
         if (!state.profile) {
-          state.profile = { name: 'Minha Academia', logo: '', updated_at: null };
+          state.profile = { name: 'Minha Academia', logo: '', brandDisplay: BRAND_DISPLAY_BOTH, updated_at: null };
           await store.saveProfile(state.profile);
         } else {
           await syncProfileOnLoad();
@@ -416,7 +436,7 @@
       state.profileError = '';
       let syncResult = { updated: 0, failed: false };
       if (!state.profile) {
-        state.profileDraft = { name: '', logo: '' };
+        state.profileDraft = { name: '', logo: '', brandDisplay: BRAND_DISPLAY_BOTH };
         state.profileOnboarding = true;
         state.view = 'profile';
       } else {
@@ -427,7 +447,7 @@
       render();
       window.scrollTo(0, 0);
       if (syncResult.failed) showToast('Não foi possível atualizar a identidade em todos os planos. Salve o perfil novamente.');
-      else if (syncResult.updated > 0) showToast(`Logo e nome da academia atualizados em ${syncResult.updated} ${syncResult.updated === 1 ? 'plano' : 'planos'}`);
+      else if (syncResult.updated > 0) showToast(`Identidade da academia atualizada em ${syncResult.updated} ${syncResult.updated === 1 ? 'plano' : 'planos'}`);
     } catch (error) {
       state.bootError = translateError(error);
       state.view = 'boot-error';
@@ -499,7 +519,7 @@
     try { if (supabaseClient) await supabaseClient.auth.signOut(); } catch (error) { /* ignore */ }
     state.user = null;
     state.profile = null;
-    state.profileDraft = { name: '', logo: '' };
+    state.profileDraft = { name: '', logo: '', brandDisplay: BRAND_DISPLAY_BOTH };
     state.profileOnboarding = false;
     state.profileError = '';
     state.plans = [];
@@ -510,7 +530,8 @@
   }
 
   function startProfileEdit() {
-    state.profileDraft = { name: state.profile?.name || '', logo: state.profile?.logo || '' };
+    const logo = state.profile?.logo || '';
+    state.profileDraft = { name: state.profile?.name || '', logo, brandDisplay: normalizeBrandDisplay(state.profile?.brandDisplay, logo) };
     state.profileOnboarding = false;
     state.profileError = '';
     state.view = 'profile';
@@ -536,14 +557,19 @@
     const rows = Array.isArray(state.plans) ? [...state.plans] : [];
     const academyName = String(profile?.name || '').trim();
     const academyLogo = String(profile?.logo || '');
+    const brandDisplay = normalizeBrandDisplay(profile?.brandDisplay, academyLogo);
     let updated = 0;
     for (const row of rows) {
       const current = row.plan && typeof row.plan === 'object' ? row.plan : null;
       if (!current) continue;
-      if (String(current.a || '') === academyName && String(current.l || '') === academyLogo) continue;
+      const currentLogo = String(current.l || '');
+      const currentBrandDisplay = normalizeBrandDisplay(current.b, currentLogo);
+      if (String(current.a || '') === academyName && currentLogo === academyLogo && currentBrandDisplay === brandDisplay) continue;
       const next = { ...current, a: academyName };
       if (academyLogo) next.l = academyLogo;
       else delete next.l;
+      if (brandDisplay === BRAND_DISPLAY_LOGO) next.b = BRAND_DISPLAY_LOGO;
+      else delete next.b;
       const version = (Number(current.v ?? row.version) || 1) + 1;
       next.v = version;
       await store.updatePlanBranding({ code: row.code, plan: next, version });
@@ -556,14 +582,17 @@
     if (state.busy) return;
     const name = String(state.profileDraft?.name || document.getElementById('profileNameInput')?.value || '').trim();
     const logo = String(state.profileDraft?.logo || '');
+    const requestedBrandDisplay = state.profileDraft?.brandDisplay === BRAND_DISPLAY_LOGO ? BRAND_DISPLAY_LOGO : BRAND_DISPLAY_BOTH;
     if (!name) { state.profileError = 'Informe o nome da academia.'; render(); return; }
     if (name.length > 80) { state.profileError = 'O nome da academia pode ter no máximo 80 caracteres.'; render(); return; }
     if (logo.length > MAX_LOGO_CHARS) { state.profileError = 'O logo ficou grande demais. Envie uma imagem menor.'; render(); return; }
+    if (requestedBrandDisplay === BRAND_DISPLAY_LOGO && !logo) { state.profileError = 'Envie um logo para escolher exibir apenas o logo.'; render(); return; }
+    const brandDisplay = normalizeBrandDisplay(requestedBrandDisplay, logo);
     state.profileError = '';
     state.busy = true;
     render();
     try {
-      const saved = await store.saveProfile({ name, logo });
+      const saved = await store.saveProfile({ name, logo, brandDisplay });
       state.profile = saved;
       let syncedPlans = 0;
       let syncFailed = false;
@@ -576,12 +605,13 @@
       try { await loadPlans(); } catch (error) { console.warn('Não foi possível recarregar os planos:', error); }
       state.profileOnboarding = false;
       state.busy = false;
-      state.profileDraft = { name: saved.name || name, logo: saved.logo || '' };
+      const savedLogo = saved.logo || '';
+      state.profileDraft = { name: saved.name || name, logo: savedLogo, brandDisplay: normalizeBrandDisplay(saved.brandDisplay, savedLogo) };
       state.view = 'dashboard';
       render();
       window.scrollTo(0, 0);
       if (syncFailed) showToast('Perfil salvo, mas não foi possível atualizar todos os planos. Edite e republique os afetados.');
-      else if (syncedPlans > 0) showToast(`Perfil salvo e atualizado em ${syncedPlans} ${syncedPlans === 1 ? 'plano' : 'planos'}`);
+      else if (syncedPlans > 0) showToast(`Perfil salvo e identidade atualizada em ${syncedPlans} ${syncedPlans === 1 ? 'plano' : 'planos'}`);
       else showToast(state.mode === 'local' ? 'Perfil da academia salvo' : 'Academia cadastrada com sucesso');
     } catch (error) {
       state.busy = false;
@@ -604,8 +634,10 @@
     const planName = String(draft.planName || '').trim() || (studentName ? `Plano de ${studentName}` : 'Plano de treino');
     const academyName = String(profile?.name || draft.academyName || '').trim();
     const academyLogo = profile?.logo || draft.academyLogo || '';
+    const brandDisplay = normalizeBrandDisplay(profile?.brandDisplay, academyLogo);
     const plan = { v: version, p: planName, s: studentName, a: academyName };
     if (academyLogo) plan.l = academyLogo;
+    if (brandDisplay === BRAND_DISPLAY_LOGO) plan.b = BRAND_DISPLAY_LOGO;
     plan.w = (draft.workouts || []).map(workout => {
       const item = { n: String(workout.name || '').trim() };
       item.e = (workout.exercises || []).map(exercise => [
@@ -666,6 +698,7 @@
       });
     });
     if (state.profile?.logo && String(state.profile.logo).length > MAX_LOGO_CHARS) errors.push('O logo ficou grande demais. Envie uma imagem menor no perfil da academia.');
+    if (state.profile?.brandDisplay === BRAND_DISPLAY_LOGO && !state.profile?.logo) errors.push('Envie um logo no perfil da academia para usar a exibição apenas com o logo.');
     return errors;
   }
 
@@ -889,8 +922,55 @@
     return escapeHtml(getInitials(name));
   }
 
+  function renderBrandDisplayOptions(draft) {
+    const hasLogo = Boolean(draft.logo);
+    const mode = normalizeBrandDisplay(draft.brandDisplay, draft.logo);
+    const option = (value, title, description) => {
+      const selected = mode === value;
+      const unavailable = value === BRAND_DISPLAY_LOGO && !hasLogo;
+      return `<label class="brand-display-option${selected ? ' selected' : ''}${unavailable ? ' unavailable' : ''}">
+        <input type="radio" name="profileBrandDisplay" value="${value}" ${selected ? 'checked' : ''} ${unavailable ? 'disabled' : ''}>
+        <span class="brand-display-option-copy"><strong>${title}</strong><small>${description}</small></span>
+      </label>`;
+    };
+    return `<fieldset class="brand-display-fieldset">
+      <legend>Como exibir no app</legend>
+      <div class="brand-display-options">
+        ${option(BRAND_DISPLAY_BOTH, 'Logo e nome', 'Mostra o logo ao lado do nome da academia.')}
+        ${option(BRAND_DISPLAY_LOGO, 'Apenas o logo', hasLogo ? 'Mostra somente a imagem, sem o nome ao lado.' : 'Envie um logo para liberar esta opção.')}
+      </div>
+    </fieldset>`;
+  }
+
+  function renderAppHeaderPreview(branding) {
+    const name = String(branding?.name || '').trim();
+    const logo = String(branding?.logo || '');
+    const mode = normalizeBrandDisplay(branding?.brandDisplay, logo);
+    const logoOnly = mode === BRAND_DISPLAY_LOGO;
+    const summary = logoOnly ? 'Apenas o logo' : logo ? 'Logo e nome' : 'Iniciais e nome';
+    const hint = logoOnly
+      ? 'No cabeçalho do app, somente o logo aparece ao lado do botão de tema.'
+      : logo ? 'No cabeçalho do app, o logo aparece ao lado do nome da academia.'
+        : 'Sem logo, o app mostra as iniciais e o nome da academia.';
+    return `<div class="app-header-preview">
+      <div class="app-header-preview-top">
+        <span class="app-header-preview-label">Prévia no app</span>
+        <span class="app-header-preview-mode">${summary}</span>
+      </div>
+      <div class="app-header-mock" role="img" aria-label="Cabeçalho do app com ${escapeHtml(summary.toLowerCase())}">
+        <div class="app-brand${logoOnly ? ' logo-only' : ''}">
+          <span class="app-header-logo">${renderLogoMark(name, logo)}</span>
+          ${logoOnly ? '' : `<strong class="app-header-name">${escapeHtml(name || 'Nome da academia')}</strong>`}
+        </div>
+        <span class="app-header-theme" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41"/></svg></span>
+      </div>
+      <p class="app-header-preview-hint">${hint}</p>
+    </div>`;
+  }
+
   function renderProfileView() {
-    const draft = state.profileDraft || { name: '', logo: '' };
+    const draft = state.profileDraft || { name: '', logo: '', brandDisplay: BRAND_DISPLAY_BOTH };
+    const previewDraft = { name: draft.name || '', logo: draft.logo || '', brandDisplay: normalizeBrandDisplay(draft.brandDisplay, draft.logo) };
     const onboarding = state.profileOnboarding;
     const email = state.user?.email || '';
     return `<section class="profile-page">
@@ -898,7 +978,7 @@
         <div class="auth-brand"><span class="brand-mark">EP</span><div><strong>EP WORKOUT</strong><span>Perfil da academia</span></div></div>
         <p class="kicker">${onboarding ? 'Primeiro acesso' : 'Perfil da academia'}</p>
         <h1>${onboarding ? 'Cadastre sua academia' : 'Editar academia'}</h1>
-        <p class="auth-sub">Este nome e este logo aparecem no cabeçalho do app quando um treino publicado por você é ativado.</p>
+        <p class="auth-sub">Escolha como sua academia aparece no cabeçalho do app. A prévia abaixo mostra o resultado quando um treino publicado por você é ativado.</p>
         <form id="profileForm" novalidate>
           <label class="field"><span>Nome da academia</span>
             <input id="profileNameInput" data-profile-field="name" type="text" maxlength="80" value="${escapeHtml(draft.name)}" placeholder="Ex.: Academia Central" autocomplete="organization">
@@ -915,6 +995,8 @@
             </div>
             <input id="logoInput" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" tabindex="-1" aria-hidden="true">
           </div>
+          ${renderBrandDisplayOptions(previewDraft)}
+          <div id="profileAppHeaderPreview">${renderAppHeaderPreview(previewDraft)}</div>
           ${state.profileError ? `<p class="auth-error" role="alert">${escapeHtml(state.profileError)}</p>` : ''}
           <div class="profile-actions">
             ${onboarding ? '' : '<button type="button" class="ghost-button" data-action="back-dashboard">Cancelar</button>'}
@@ -1018,7 +1100,7 @@
       <section class="panel">
         <div class="panel-head">
           <span class="step-num">1</span>
-          <div><h2>Aluno e plano</h2><p>Cadastre o nome do aluno. O nome e o logo da academia vêm do seu perfil e aparecem no cabeçalho do app.</p></div>
+          <div><h2>Aluno e plano</h2><p>Cadastre o nome do aluno. A identidade e a forma de exibição no cabeçalho do app vêm do perfil da academia.</p></div>
         </div>
         <div class="form-grid">
           <label class="field"><span>Nome do aluno</span>
@@ -1028,16 +1110,7 @@
             <input type="text" maxlength="80" data-plan-field="planName" value="${escapeHtml(draft.planName || '')}" placeholder="Ex.: Hipertrofia 3x na semana" autocomplete="off">
           </label>
         </div>
-        <div class="app-header-preview">
-          <span class="app-header-preview-label">Prévia no cabeçalho do app</span>
-          <div class="app-header-mock">
-            <div class="app-header-logo">${renderLogoMark(profileName, profileLogo)}</div>
-            <div class="app-header-text">
-              <strong>${escapeHtml(profileName)}</strong>
-              <span>EP WORKOUT · plano da academia</span>
-            </div>
-          </div>
-        </div>
+        ${renderAppHeaderPreview({ name: profileName, logo: profileLogo, brandDisplay: state.profile?.brandDisplay })}
       </section>
 
       <section class="panel">
@@ -1219,11 +1292,20 @@
 
   // ---------- Atualização ao vivo ----------
   function updateProfilePreview() {
-    const draft = state.profileDraft || { name: '', logo: '' };
+    const draft = state.profileDraft || { name: '', logo: '', brandDisplay: BRAND_DISPLAY_BOTH };
+    const logo = draft.logo || '';
+    const mode = normalizeBrandDisplay(draft.brandDisplay, logo);
+    draft.brandDisplay = mode;
     const preview = document.getElementById('profileLogoPreview');
-    if (preview) preview.innerHTML = renderLogoMark(draft.name || '', draft.logo || '');
+    if (preview) preview.innerHTML = renderLogoMark(draft.name || '', logo);
     const removeButton = mainEl.querySelector('[data-action="remove-logo"]');
-    if (removeButton) removeButton.hidden = !draft.logo;
+    if (removeButton) removeButton.hidden = !logo;
+    mainEl.querySelectorAll('input[name="profileBrandDisplay"]').forEach(input => {
+      input.checked = input.value === mode;
+      input.closest('.brand-display-option')?.classList.toggle('selected', input.checked);
+    });
+    const appPreview = document.getElementById('profileAppHeaderPreview');
+    if (appPreview) appPreview.innerHTML = renderAppHeaderPreview({ name: draft.name || '', logo, brandDisplay: mode });
   }
 
   function updateSummary() {
@@ -1284,7 +1366,7 @@
     if (!(target instanceof HTMLElement)) return;
     if (target.id === 'authEmail') { state.authEmail = target.value; return; }
     if (target.dataset.profileField) {
-      state.profileDraft = state.profileDraft || { name: '', logo: '' };
+      state.profileDraft = state.profileDraft || { name: '', logo: '', brandDisplay: BRAND_DISPLAY_BOTH };
       state.profileDraft[target.dataset.profileField] = target.value;
       updateProfilePreview();
       return;
@@ -1331,12 +1413,19 @@
   // ---------- Eventos: change (logo) ----------
   async function handleChange(event) {
     const input = event.target;
+    if (input instanceof HTMLInputElement && input.name === 'profileBrandDisplay') {
+      if (state.view !== 'profile') return;
+      state.profileDraft = state.profileDraft || { name: '', logo: '', brandDisplay: BRAND_DISPLAY_BOTH };
+      state.profileDraft.brandDisplay = normalizeBrandDisplay(input.value, state.profileDraft.logo);
+      updateProfilePreview();
+      return;
+    }
     if (input instanceof HTMLInputElement && input.id === 'logoInput' && input.files && input.files[0]) {
       if (state.view !== 'profile') return;
       try {
         const dataUrl = await processLogoFile(input.files[0]);
         if (state.view !== 'profile') return;
-        state.profileDraft = state.profileDraft || { name: '', logo: '' };
+        state.profileDraft = state.profileDraft || { name: '', logo: '', brandDisplay: BRAND_DISPLAY_BOTH };
         state.profileDraft.logo = dataUrl;
         state.profileError = '';
         render();
@@ -1504,9 +1593,10 @@
       case 'choose-logo': { document.getElementById('logoInput')?.click(); return; }
       case 'remove-logo': {
         if (state.view !== 'profile') return;
-        state.profileDraft = state.profileDraft || { name: '', logo: '' };
+        state.profileDraft = state.profileDraft || { name: '', logo: '', brandDisplay: BRAND_DISPLAY_BOTH };
         state.profileDraft.logo = '';
-        updateProfilePreview();
+        state.profileDraft.brandDisplay = BRAND_DISPLAY_BOTH;
+        render();
         return;
       }
       case 'add-workout': {
