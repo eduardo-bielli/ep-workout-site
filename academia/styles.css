@@ -213,7 +213,7 @@ h1, h2, h3, p { margin: 0; }
 .logo-preview:has(> img), .academy-mark:has(> img), .app-header-logo:has(> img) { display: flex; align-items: center; justify-content: center; width: max-content; flex: 0 0 auto; }
 .logo-preview:has(> img) { height: 64px; max-width: min(280px, 65vw); }
 .academy-mark:has(> img), .app-header-logo:has(> img) { height: 52px; max-width: min(280px, 60vw); }
-.app-header-logo:has(> img) { max-width: 100%; }
+.app-header-logo:has(> img) { max-width: 100%; overflow: visible; border-radius: 0; background: transparent; }
 .logo-preview:has(> img) img { display: block; width: auto; max-width: 100%; height: 64px; object-fit: contain; }
 .academy-mark:has(> img) img, .app-header-logo:has(> img) img { display: block; width: auto; max-width: 100%; height: 52px; object-fit: contain; }
 .logo-copy { flex: 1; min-width: 220px; display: grid; gap: 4px; }
