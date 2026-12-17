@@ -80,7 +80,7 @@ window.EP_EXERCISE_CATALOG = [
   { id: "flexora-em-pe", name: "Flexora em pé", group: "Pernas", muscle: "Posterior de coxa", equipment: "Máquina", sets: 3, reps: 10 },
   { id: "elevacao-pelvica-barra", name: "Elevação pélvica com barra", group: "Pernas", muscle: "Glúteos", equipment: "Barra", sets: 4, reps: 8 },
   { id: "elevacao-pelvica-maquina", name: "Elevação pélvica máquina", group: "Pernas", muscle: "Glúteos", equipment: "Máquina", sets: 3, reps: 10, media: { male: "elevacao-pelvica-maquina.webp", female: "elevacao-pelvica-maquina.webp" }},
-  { id: "coice-polia", name: "Coice na polia", group: "Pernas", muscle: "Glúteos", equipment: "Polia", sets: 3, reps: 12, media: { male: "coice-polia.webp", female: "coice-polia.webp" }},
+  { id: "coice-polia", name: "Coice na polia", group: "Pernas", muscle: "Glúteos", equipment: "Polia", sets: 3, reps: 12, media: { male: "coice-polia.webp" }},
   { id: "cadeira-abdutora", name: "Cadeira abdutora", group: "Pernas", muscle: "Glúteos", equipment: "Máquina", sets: 3, reps: 12 },
   { id: "abducao-polia", name: "Abdução na polia", group: "Pernas", muscle: "Glúteos", equipment: "Polia", sets: 3, reps: 12 },
   { id: "agachamento-sumo", name: "Agachamento sumô com halter", group: "Pernas", muscle: "Glúteos", equipment: "Halteres", sets: 3, reps: 10 },
