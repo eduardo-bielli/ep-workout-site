@@ -5,7 +5,11 @@
   const MUSCLES = Array.isArray(window.EP_MUSCLE_GROUPS) ? window.EP_MUSCLE_GROUPS : [];
   const MUSCLE_COLORS = window.EP_MUSCLE_COLORS || {};
   const CATALOG_BY_ID = new Map(CATALOG.map(exercise => [exercise.id, exercise]));
-  const FILTER_GROUPS = ['Todos', ...MUSCLES];
+  // Durante o piloto de mídias, o catálogo completo continua validando planos existentes,
+  // mas o seletor mostra somente exercícios que já têm demonstração disponível.
+  const AVAILABLE_CATALOG = CATALOG.filter(exercise => Boolean(exercise.media && (exercise.media.male || exercise.media.female)));
+  const AVAILABLE_MUSCLES = MUSCLES.filter(muscle => AVAILABLE_CATALOG.some(exercise => exercise.muscle === muscle));
+  const FILTER_GROUPS = ['Todos', ...AVAILABLE_MUSCLES];
   const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
   const SUPABASE_SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js';
   const LOCAL_PLANS_KEY = 'ep-academy-local-plans-v1';
@@ -1203,7 +1207,7 @@
       const selected = ui.muscle === muscle;
       return `<button type="button" class="filter-chip${selected ? ' selected' : ''}" data-action="catalog-filter" data-muscle="${escapeHtml(muscle)}" aria-pressed="${selected}">${escapeHtml(group)}</button>`;
     }).join('');
-    const options = CATALOG.map(exercise => {
+    const options = AVAILABLE_CATALOG.map(exercise => {
       const selected = workout.exercises.some(item => item.id === exercise.id);
       const search = normalizeKey(`${exercise.name} ${exercise.group} ${exercise.muscle} ${exercise.equipment}`);
       return `<button type="button" class="catalog-option${selected ? ' selected' : ''}" data-action="catalog-toggle" data-exercise-id="${escapeHtml(exercise.id)}" data-workout-index="${workoutIndex}" data-search="${escapeHtml(search)}" data-muscle="${escapeHtml(exercise.muscle)}">
@@ -1238,7 +1242,10 @@
       chip.setAttribute('aria-pressed', String(selected));
     });
     const count = panel.querySelector('[data-catalog-count]');
-    if (count) count.textContent = visible === 0 ? 'Nenhum exercício encontrado' : `${visible} de ${CATALOG.length} exercícios`;
+    const total = panel.querySelectorAll('.catalog-option').length;
+    if (count) count.textContent = total === 0
+      ? 'Nenhum exercício com demonstração disponível'
+      : visible === 0 ? 'Nenhum exercício encontrado' : `${visible} de ${total} exercícios`;
   }
 
   function afterEditorRender() {
